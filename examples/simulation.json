@@ -1,0 +1,11 @@
+{
+  "kind": "run-simulation",
+  "payload": {
+    "models": {"incident": "historical_incidents", "travelTime": "OSRM", "serviceTime": "ml_based"},
+    "date_range": {"start_date": "2024-06-01", "end_date": "2024-06-03"},
+    "incident_type": "ems_fire",
+    "dispatch_policy": "nearest",
+    "station_data": "default_stations",
+    "disable_ems": false
+  }
+}

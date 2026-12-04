@@ -1,0 +1,3 @@
+incident_id,lat,lon,incident_type,incident_level,datetime,category
+0,36.16,-86.78,Fire,Low,2024-03-01 00:10:50,Nine
+1,36.17,-86.77,Fire,Low,2024-03-01 01:15:46,Nine

@@ -1,0 +1,12 @@
+.git
+data
+storage
+logs
+**/node_modules
+frontend/build
+simulator/build
+**/__pycache__
+**/.venv
+*.zip
+*_PLAN.md
+.env

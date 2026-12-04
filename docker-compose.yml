@@ -1,0 +1,87 @@
+# FIRE_response: backend API, worker, web UI and OSRM. Settings come from .env (see .env.example).
+
+x-app-env: &app-env
+  DATA_DIR: /app/data
+  LOGS_DIR: /app/logs
+  STORAGE_ROOT: /app/storage
+  DATABASE_URL: sqlite:////app/storage/app.db
+  SIMULATOR_BINARY: /opt/fire/bin/fire_simulator
+  OSRM_HOST: osrm
+  OSRM_PORT: "8085"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-app-volumes: &app-volumes
+  - ${DATA_PATH:-./data}:/app/data:z
+  - ${STORAGE_PATH:-./storage}:/app/storage:z
+  - ${LOGS_PATH:-./logs}:/app/logs:z
+
+services:
+  backend:
+    build:
+      context: .
+      target: app
+      args:
+        SIMULATOR_BUILD_TYPE: ${SIMULATOR_BUILD_TYPE:-Debug}
+    image: ${COMPOSE_PROJECT_NAME:-fire_response}_app:local
+    env_file: .env
+    environment: *app-env
+    volumes: *app-volumes
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    depends_on:
+      osrm:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  worker:
+    image: ${COMPOSE_PROJECT_NAME:-fire_response}_app:local
+    command: ["python", "-m", "worker.main"]
+    env_file: .env
+    environment: *app-env
+    volumes: *app-volumes
+    depends_on:
+      backend:
+        condition: service_healthy
+      osrm:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    volumes:
+      - ${DATA_PATH:-./data}:/srv/data:ro,z
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      retries: 6
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  osrm:
+    build:
+      context: .
+      target: osrm
+      args:
+        OSRM_PBF_URL: ${OSRM_PBF_URL:?set OSRM_PBF_URL in .env}
+    ports:
+      - "127.0.0.1:${OSRM_HOST_PORT:-8085}:8085"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8085 && printf 'GET /nearest/v1/driving/0,0 HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"code\"' <&3"]
+      interval: 15s
+      retries: 10
+      start_period: 120s
+    restart: unless-stopped

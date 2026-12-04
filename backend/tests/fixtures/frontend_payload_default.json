@@ -1,0 +1,92 @@
+{
+  "models": {
+    "incident": "historical_incidents",
+    "travelTime": "OSRM",
+    "serviceTime": "ml_based"
+  },
+  "date_range": {
+    "start_date": "2024-06-01",
+    "end_date": "2024-06-03"
+  },
+  "incident_type": "ems_fire",
+  "dispatch_policy": "firebeats",
+  "station_data": "default_stations",
+  "stations": [
+    {
+      "id": "0",
+      "name": "Station 01",
+      "lat": 36.2293898,
+      "lon": -86.75674762,
+      "apparatus": [
+        {
+          "type": "Engine",
+          "count": 1
+        },
+        {
+          "type": "Medic",
+          "count": 1
+        },
+        {
+          "type": "Suppression_Chief",
+          "count": 1
+        },
+        {
+          "type": "EMS_Chief",
+          "count": 1
+        }
+      ],
+      "serviceZone": "Z0"
+    },
+    {
+      "id": "1",
+      "name": "Station 02",
+      "lat": 36.1626638,
+      "lon": -86.7815849,
+      "apparatus": [
+        {
+          "type": "Engine",
+          "count": 1
+        },
+        {
+          "type": "Medic",
+          "count": 1
+        },
+        {
+          "type": "Suppression_Chief",
+          "count": 1
+        },
+        {
+          "type": "EMS_Chief",
+          "count": 1
+        }
+      ],
+      "serviceZone": "Z1"
+    },
+    {
+      "id": "2",
+      "name": "Station 03",
+      "lat": 36.1408186,
+      "lon": -86.8158287,
+      "apparatus": [
+        {
+          "type": "Engine",
+          "count": 1
+        },
+        {
+          "type": "Medic",
+          "count": 1
+        },
+        {
+          "type": "Suppression_Chief",
+          "count": 1
+        },
+        {
+          "type": "EMS_Chief",
+          "count": 1
+        }
+      ],
+      "serviceZone": "Z2"
+    }
+  ],
+  "disable_ems": true
+}

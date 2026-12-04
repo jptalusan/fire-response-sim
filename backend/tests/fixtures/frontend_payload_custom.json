@@ -1,0 +1,65 @@
+{
+  "models": {
+    "incident": "synthetic_incidents",
+    "travelTime": "INTERPOLATED",
+    "serviceTime": "ml_based"
+  },
+  "date_range": {
+    "start_date": "2024-06-01",
+    "end_date": "2024-06-03"
+  },
+  "incident_type": "fire",
+  "dispatch_policy": "nearest",
+  "station_data": "custom_stations",
+  "stations": [
+    {
+      "id": "0",
+      "name": "Station 01",
+      "lat": 36.2293898,
+      "lon": -86.75674762,
+      "apparatus": [
+        {
+          "type": "Engine",
+          "count": 1
+        },
+        {
+          "type": "Medic",
+          "count": 1
+        },
+        {
+          "type": "Suppression_Chief",
+          "count": 1
+        },
+        {
+          "type": "EMS_Chief",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "name": "New Station 1",
+      "lat": 36.05,
+      "lon": -86.9,
+      "apparatus": [
+        {
+          "type": "Engine",
+          "count": 1
+        },
+        {
+          "type": "Medic",
+          "count": 1
+        },
+        {
+          "type": "Suppression_Chief",
+          "count": 1
+        },
+        {
+          "type": "EMS_Chief",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "disable_ems": true
+}
