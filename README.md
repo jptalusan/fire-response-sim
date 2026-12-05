@@ -25,7 +25,7 @@ The simulator in that image is built from source against ONNX Runtime 1.22.1 and
 
 - RHEL 8.10 (or another Linux) on x86_64
 - 4 CPUs and 16 GB of RAM for the Tennessee OSRM build. Bigger regions need more.
-- 30 GB of free disk
+- 30 GB of free disk. A full build with the Tennessee road network on a fresh Rocky 8.10 machine used 15 GB, operating system included. After the build, `docker builder prune` deletes the leftover build steps and keeps the images the stack runs.
 - Internet access during the build, for packages and the OSRM road network
 - The data bundle (see `data/README.md`)
 
