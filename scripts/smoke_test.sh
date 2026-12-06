@@ -8,7 +8,6 @@ cd "$(dirname "$0")/.."
 [ -f .env ] || { echo "FAIL: .env not found in $(pwd); copy .env.example to .env first" >&2; exit 1; }
 
 TENNESSEE_PBF=https://download.geofabrik.de/north-america/us/tennessee-latest.osm.pbf
-ROCKY_IMAGE=rockylinux/rockylinux:8.10@sha256:e8a49c5403b687db05d4d67333fa45808fbe74f36e683cec7abb1f7d0f2338c6
 
 export COMPOSE_PROJECT_NAME=fire_response_smoke
 export BACKEND_PORT="${SMOKE_BACKEND_PORT:-18000}"
@@ -146,10 +145,8 @@ if [ "$failures" -gt 0 ]; then
 fi
 
 echo "All checks passed; removing the smoke stack and its temporary folders"
+# The containers write as root, so empty the folders from the backend container before it goes.
+dc exec -T backend sh -c 'rm -rf /app/storage/* /app/storage/.[!.]* /app/logs/* /app/logs/.[!.]*'
 dc down --rmi all --remove-orphans
-for dir in "$STORAGE_PATH" "$LOGS_PATH"; do
-    # The containers write as root, so empty the folder from a container.
-    docker run --rm -v "$dir:/d:z" "$ROCKY_IMAGE" sh -c 'rm -rf /d/* /d/.[!.]*'
-    rmdir "$dir"
-done
+rmdir "$STORAGE_PATH" "$LOGS_PATH"
 exit 0

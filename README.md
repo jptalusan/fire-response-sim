@@ -34,30 +34,46 @@ The [Full setup](https://github.com/jptalusan/fire-response-sim/wiki/Full-setup)
 
 ## Quick start
 
-Run these on the server as a user with `sudo`.
+Run these on the server as a user with `sudo`, one block at a time.
 
-Docker gives its networks addresses in `172.17.0.0/16` to `172.31.0.0/16` and in `192.168.0.0/16`, and once it starts it cuts connections that come from those ranges, SSH included.
-Before step 3, run `echo $SSH_CLIENT; ip -4 route`.
-If the first address or any route is in those ranges, run step 2 with a range your network does not use. Otherwise skip step 2.
+1. Install git, unzip, openssl and Docker. `--allowerasing` removes podman, buildah and runc.
 
 ```bash
-# 1. Install git, unzip, openssl and Docker. --allowerasing removes podman, buildah and runc.
 sudo dnf install -y dnf-plugins-core git unzip openssl
 sudo dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
 sudo dnf install -y --allowerasing docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
 
-# 2. Only when needed (see above): give Docker an address range your network does not use
+2. Check the addresses your server uses before Docker starts.
+Docker gives its networks addresses in `172.17.0.0/16` to `172.31.0.0/16` and in `192.168.0.0/16`, and once it starts it cuts connections that come from those ranges, SSH included.
+
+```bash
+echo "$SSH_CLIENT"   # the first field is the address you connect from
+ip -4 route          # the networks the server reaches
+```
+
+If any of those addresses is in those ranges, give Docker a range your network does not use. Otherwise skip this block.
+
+```bash
 sudo mkdir -p /etc/docker
 echo '{"default-address-pools": [{"base": "10.200.0.0/16", "size": 24}]}' | sudo tee /etc/docker/daemon.json
+```
 
-# 3. Start Docker, and open the UI and API ports when firewalld runs
+3. Start Docker, and open the UI and API ports when firewalld runs.
+
+```bash
 sudo systemctl enable --now docker
 if systemctl is-active --quiet firewalld; then
   sudo firewall-cmd --permanent --add-port=8081/tcp --add-port=8000/tcp
   sudo firewall-cmd --reload
 fi
+```
 
-# 4. Get the code and the data, and write the settings
+4. Get the code and the data, and write the settings.
+For a Dropbox link, change `dl=0` at its end to `dl=1`, or curl saves the preview page instead of the file.
+The checksum step prints nothing when every file is intact.
+
+```bash
 git clone https://github.com/jptalusan/fire-response-sim.git
 cd fire-response-sim
 curl -fL -o fire_response_data.zip '<link from the maintainer>'
@@ -65,37 +81,27 @@ unzip -q fire_response_data.zip
 (cd data && sha256sum -c SHA256SUMS --quiet)
 cp .env.example .env
 echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
+```
 
-# 5. Build, check the data and start. The first build takes about 15 minutes.
+5. Build, check the data and start. The first build takes about 15 minutes.
+`core.check_data` lists every missing data file. It exits 1 when a required file is missing or a required CSV has Windows line endings.
+
+```bash
 sudo docker compose build
 sudo docker compose run --rm --no-deps backend python -m core.check_data
 sudo docker compose up -d --wait
 ```
 
-For a Dropbox link, change `dl=0` at its end to `dl=1`, or curl saves the preview page instead of the file.
-The checksum step prints nothing when every file is intact.
-`core.check_data` lists every missing data file. It exits 1 when a required file is missing or a required CSV has Windows line endings.
-
 ## Test
 
 ```bash
 curl -fsS http://localhost:8000/health    # prints {"status":"ok"}
-sudo scripts/smoke_test.sh                # prints "All checks passed" near the end
+sudo scripts/smoke_test.sh                # prints "All checks passed", then removes its copy
 ```
 
 `scripts/smoke_test.sh` starts a second copy of the stack on ports 18000, 18081 and 18085.
 It checks every service and runs `fire` and `ems_fire` simulations, and removes the copy when every check passes.
 Then open `http://<server>:8081` in a browser, register a user and run a simulation, or run one through the API below.
-
-## Teardown
-
-```bash
-sudo docker compose down --rmi all       # delete the containers, network and images
-cd .. && sudo rm -rf fire-response-sim   # delete the code, data, users, jobs and job logs
-sudo docker builder prune -af            # delete the build cache, for every project on this server
-```
-
-The containers write `storage/` and `logs/` as root, so deleting the folder needs `sudo`.
 
 ## Using the API
 
@@ -159,6 +165,19 @@ The API rejects a submit with HTTP 422 and says why when:
 A job moves through `pending`, `running`, then `done` or `failed`.
 When it is `done`, `result` holds `total_incidents`, `average_response_time` in seconds, `coverage_percent` (incidents reached within 320 seconds), `P90_continuous`, and tables per station, per apparatus type and per incident type.
 When it has `failed`, `error` says why. A date range with no incidents fails this way.
+
+## Teardown
+
+This deletes the install. Run it from the `fire-response-sim` folder when you no longer need it.
+
+```bash
+sudo docker compose down --rmi all       # delete the containers, network and images
+cd .. && sudo rm -rf fire-response-sim   # delete the code, data, users, jobs and job logs
+sudo docker builder prune -af            # delete the build cache, for every project on this server
+```
+
+The containers write `storage/` and `logs/` as root, so deleting the folder needs `sudo`.
+Docker itself, `/etc/docker/daemon.json` and the firewall ports stay. The [Full setup](https://github.com/jptalusan/fire-response-sim/wiki/Full-setup#10-teardown) page removes those too.
 
 ## Configuration
 
