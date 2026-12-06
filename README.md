@@ -48,7 +48,7 @@ sudo dnf install -y --allowerasing docker-ce docker-ce-cli containerd.io docker-
 Docker gives its networks addresses in `172.17.0.0/16` to `172.31.0.0/16` and in `192.168.0.0/16`, and once it starts it cuts connections that come from those ranges, SSH included.
 
 ```bash
-echo "$SSH_CLIENT"   # the first field is the address you connect from
+echo "$SSH_CLIENT"   # the first field is the address you connect from, empty on the console
 ip -4 route          # the networks the server reaches
 ```
 
@@ -94,6 +94,8 @@ sudo docker compose up -d --wait
 
 ## Test
 
+Run these from the `fire-response-sim` folder.
+
 ```bash
 curl -fsS http://localhost:8000/health    # prints {"status":"ok"}
 sudo scripts/smoke_test.sh                # prints "All checks passed", then removes its copy
@@ -118,7 +120,7 @@ curl -c cookies.txt -X POST $B/auth/login -H 'Content-Type: application/json' -d
 JOB=$(curl -s -b cookies.txt -X POST $B/api/jobs -H 'Content-Type: application/json' \
   -d @examples/simulation_fire.json | grep -o '"id":[0-9]*' | cut -d: -f2)
 curl -b cookies.txt $B/api/jobs/$JOB/progress   # incidents processed so far
-curl -b cookies.txt $B/api/jobs/$JOB            # "status" turns "done" and "result" fills in
+curl -b cookies.txt $B/api/jobs/$JOB            # the job's "status" turns "done" and "result" fills in
 ```
 
 This is `examples/simulation_fire.json`:
@@ -203,6 +205,7 @@ All settings live in `.env`. The backend and the worker read them, and docker co
 | `COOKIE_SECURE` | `false` (`true` with `COOKIE_SAMESITE=none`) | Set `true` once the site is served over HTTPS |
 
 After changing `.env`, run `sudo docker compose up -d --wait`.
+After changing `WEB_PORT` or `BACKEND_PORT`, open the new ports in the firewall as in step 3.
 After changing `SIMULATOR_BUILD_TYPE` or `OSRM_PBF_URL`, run `sudo docker compose build` first.
 
 ## Logs
