@@ -35,41 +35,18 @@ The [Full setup](https://github.com/jptalusan/fire-response-sim/wiki/Full-setup)
 ## Quick start
 
 Run these on the server as a user with `sudo`, one block at a time.
+If a step fails, see [Troubleshooting](https://github.com/jptalusan/fire-response-sim/wiki/Full-setup#11-troubleshooting).
 
-1. Install git, unzip, openssl and Docker. `--allowerasing` removes podman, buildah and runc.
+1. Install git, unzip and Docker, and start Docker. `--allowerasing` removes podman, buildah and runc.
 
 ```bash
-sudo dnf install -y dnf-plugins-core git unzip openssl
+sudo dnf install -y dnf-plugins-core git unzip
 sudo dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
 sudo dnf install -y --allowerasing docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
-2. Check the addresses your server uses before Docker starts.
-Docker gives its networks addresses in `172.17.0.0/16` to `172.31.0.0/16` and in `192.168.0.0/16`, and once it starts it cuts connections that come from those ranges, SSH included.
-
-```bash
-echo "$SSH_CLIENT"   # the first field is the address you connect from, empty on the console
-ip -4 route          # the networks the server reaches
-```
-
-If any of those addresses is in those ranges, give Docker a range your network does not use. Otherwise skip this block.
-
-```bash
-sudo mkdir -p /etc/docker
-echo '{"default-address-pools": [{"base": "10.200.0.0/16", "size": 24}]}' | sudo tee /etc/docker/daemon.json
-```
-
-3. Start Docker, and open the UI and API ports when firewalld runs.
-
-```bash
 sudo systemctl enable --now docker
-if systemctl is-active --quiet firewalld; then
-  sudo firewall-cmd --permanent --add-port=8081/tcp --add-port=8000/tcp
-  sudo firewall-cmd --reload
-fi
 ```
 
-4. Get the code and the data, and write the settings.
+2. Get the code and the data.
 For a Dropbox link, change `dl=0` at its end to `dl=1`, or curl saves the preview page instead of the file.
 The checksum step prints nothing when every file is intact.
 
@@ -80,10 +57,9 @@ curl -fL -o fire_response_data.zip '<link from the maintainer>'
 unzip -q fire_response_data.zip
 (cd data && sha256sum -c SHA256SUMS --quiet)
 cp .env.example .env
-echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
 ```
 
-5. Build, check the data and start. The first build takes about 15 minutes.
+3. Build, check the data and start. The first build takes about 15 minutes.
 `core.check_data` lists every missing data file. It exits 1 when a required file is missing or a required CSV has Windows line endings.
 
 ```bash
@@ -179,7 +155,7 @@ sudo docker builder prune -af            # delete the build cache, for every pro
 ```
 
 The containers write `storage/` and `logs/` as root, so deleting the folder needs `sudo`.
-Docker itself, `/etc/docker/daemon.json` and the firewall ports stay. The [Full setup](https://github.com/jptalusan/fire-response-sim/wiki/Full-setup#10-teardown) page removes those too.
+Docker itself stays. The [Full setup](https://github.com/jptalusan/fire-response-sim/wiki/Full-setup#10-teardown) page removes those too.
 
 ## Configuration
 
@@ -199,13 +175,12 @@ All settings live in `.env`. The backend and the worker read them, and docker co
 | `SIMULATOR_BUILD_TYPE` | `Debug` | `Debug` builds the simulator with `-g -O0`. `Release` builds it with `-O2`. Rebuild after changing it. |
 | `PORTAL_AUTH_ENABLED` | `false` | When `true`, `POST /auth/portal-login` logs in any username without a password. Only use it behind a portal that has already checked the user. |
 | `MAX_ATTEMPTS` | `5` | Stored with each job. The worker does not retry failed jobs yet. |
-| `SECRET_KEY` | unset | Signs login tokens. Unset means a fixed development key. The quick start sets a random one. |
+| `SECRET_KEY` | unset | Signs login tokens. Unset means a fixed development key that anyone can read in the code. |
 | `CORS_ALLOWED_ORIGINS` | local development origins | Comma-separated origins of your own frontend |
 | `COOKIE_SAMESITE` | `lax` | `lax` or `strict` for the bundled UI. `none` when your frontend is on another site. |
 | `COOKIE_SECURE` | `false` (`true` with `COOKIE_SAMESITE=none`) | Set `true` once the site is served over HTTPS |
 
 After changing `.env`, run `sudo docker compose up -d --wait`.
-After changing `WEB_PORT` or `BACKEND_PORT`, open the new ports in the firewall as in step 3.
 After changing `SIMULATOR_BUILD_TYPE` or `OSRM_PBF_URL`, run `sudo docker compose build` first.
 
 ## Logs
@@ -219,7 +194,7 @@ After changing `SIMULATOR_BUILD_TYPE` or `OSRM_PBF_URL`, run `sudo docker compos
 
 ## Before production
 
-- Keep the random `SECRET_KEY` from the quick start.
+- Set a random `SECRET_KEY` with `echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env`, then run `sudo docker compose up -d --wait`.
 - Keep `PORTAL_AUTH_ENABLED=false` unless a trusted portal sits in front of the API.
 - Serve the UI over HTTPS and set `COOKIE_SECURE=true`.
 
