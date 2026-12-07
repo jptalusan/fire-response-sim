@@ -91,12 +91,28 @@ From the repository folder:
 
 ```bash
 B=http://localhost:8000
-curl -X POST $B/auth/register -H 'Content-Type: application/json' -d '{"username":"alice","password":"hunter2"}'
-curl -c cookies.txt -X POST $B/auth/login -H 'Content-Type: application/json' -d '{"username":"alice","password":"hunter2"}'
-JOB=$(curl -s -b cookies.txt -X POST $B/api/jobs -H 'Content-Type: application/json' \
-  -d @examples/simulation_fire.json | grep -o '"id":[0-9]*' | cut -d: -f2)
-curl -b cookies.txt $B/api/jobs/$JOB/progress   # incidents processed so far
-curl -b cookies.txt $B/api/jobs/$JOB            # the job's "status" turns "done" and "result" fills in
+
+# Create a user, once
+curl -X POST $B/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"alice","password":"hunter2"}'
+
+# Log in, which saves the login cookie to cookies.txt
+curl -c cookies.txt -X POST $B/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"alice","password":"hunter2"}'
+
+# Submit a job and keep its id
+JOB=$(curl -s -b cookies.txt -X POST $B/api/jobs \
+  -H 'Content-Type: application/json' \
+  -d @examples/simulation_fire.json \
+  | grep -o '"id":[0-9]*' | cut -d: -f2)
+
+# Incidents processed so far
+curl -b cookies.txt $B/api/jobs/$JOB/progress
+
+# The job, whose "status" turns "done" and whose "result" then fills in
+curl -b cookies.txt $B/api/jobs/$JOB
 ```
 
 This is `examples/simulation_fire.json`:
