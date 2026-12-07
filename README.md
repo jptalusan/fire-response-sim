@@ -10,12 +10,19 @@ One `docker-compose.yml` and one `.env` file build and run four services.
 | `worker` | Runs queued jobs with the C++ simulator, which uses ONNX Runtime and OSRM. | none |
 | `osrm` | The OSRM routing server with the road network built in. | `OSRM_HOST_PORT`, on 127.0.0.1 only |
 
-```
-browser ──> web (nginx) ──> backend ──> SQLite (storage/)
-                               │
-                            worker ──> fire_simulator ──> osrm
-                               │
-                         data/ (inputs), logs/ (per-job output)
+```mermaid
+flowchart LR
+    browser([Browser]) -->|WEB_PORT| web["web<br>nginx and the React UI"]
+    own([Your own frontend]) -->|BACKEND_PORT| backend
+    web -->|"/api/ and /auth/"| backend["backend<br>FastAPI"]
+    backend -->|"saves users and jobs"| db[("SQLite<br>storage/")]
+    worker["worker"] -->|"takes queued jobs"| db
+    worker -->|runs| sim["fire_simulator<br>C++ and ONNX Runtime"]
+    sim -->|"travel times"| osrm["osrm<br>road network"]
+    data[("data/<br>inputs")] --> web
+    data --> backend
+    data --> sim
+    sim -->|"per-job output"| logs[("logs/")]
 ```
 
 The backend and the worker share one image built on Rocky Linux 8.10, so it matches a RHEL 8.10 host.
