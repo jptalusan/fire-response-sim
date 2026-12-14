@@ -536,7 +536,7 @@ void Simulator::writeIncidentReport() const {
     for (size_t i = 0; i < sortedIncidents.size(); ++i) {
         const auto& incident = sortedIncidents[i];
         if (incident.isTerminal) continue;
-        if (incident.resolvedTime < 0 || incident.resolvedTime > 2147483647) {
+        if (incident.resolvedTime < 0) {
             throw std::runtime_error("incident index " + std::to_string(incident.incidentIndex) + " (id " +
                                      std::to_string(incident.incident_id) + ") has a resolved time out of range: " +
                                      std::to_string(incident.resolvedTime));
